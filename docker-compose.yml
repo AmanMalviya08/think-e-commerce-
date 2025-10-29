@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  mongo:
+    image: mongo:6
+    container_name: ecom_mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: ecom_api
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      - NODE_ENV=development
+      - PORT=5001
+      - MONGO_URI=mongodb://mongo:27017/ecommerce
+      - JWT_SECRET=${JWT_SECRET:-supersecretkey}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@gmail.com}
+      - ADMIN_PASS=${ADMIN_PASS:-Admin@123}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./:/usr/src/app
+    command: sh -c "npm install && npm run dev"
+
+volumes:
+  mongo-data:
